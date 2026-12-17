@@ -1,180 +1,1211 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Italianno&family=Lilita+One&family=Merriweather:ital,opsz,wght@0,18..144,300..900;1,18..144,300..900&display=swap" rel="stylesheet">
-    <!-- Add Font Awesome CDN -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
-    <title>Martha</title>
-    <style>
-        body {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: black;
-            color: white;
-            transition: background-color 0.3s, color 0.3s;
-            margin: 0;
-        }
-        .light-mode {
-            background-color: white;
-            color: black;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Martha</title>
+  <meta name="description" content="I am Martha. Got an idea? Let me blow your mind.">
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <!-- how the link looks when it's shared (WhatsApp, LinkedIn, X...) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="I am Martha.">
+  <meta property="og:description" content="Got an idea? Let me blow your mind.">
+  <meta property="og:image" content="og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+                 "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+                 "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js" } }
+  </script>
+  <style>
+    :root {
+      --bg: #fbf8f4;
+      --ink: #1d1a22;
+      --muted: #6b6573;
+      --btn-bg: #1d1a22;
+      --btn-ink: #fbf8f4;
+      --blob-opacity: .55;
+      --shadow: rgba(40, 20, 60, .22);
+    }
+    [data-theme="dark"] {
+      --bg: #111016;
+      --ink: #f4f0f7;
+      --muted: #a29cab;
+      --btn-bg: #f4f0f7;
+      --btn-ink: #111016;
+      --blob-opacity: .28;
+      --shadow: rgba(0, 0, 0, .55);
+    }
 
-        /* Dark mode for icons */
-        .light-mode .social-icons i {
-            color: black;
-        }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
 
-        .toggle-container {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            display: flex;
-            gap: 10px;
-        }
-        .toggle-icon {
-            width: 30px;
-            height: 30px;
-            cursor: pointer;
-        }
-        .hidden {
-            display: none;
-        }
-        .text-container {
-            text-align: center;
-        }
-        .big-text {
-            font-size: 3rem;
-            font-weight: bold;
-            animation: fadeIn 2s ease-in-out;
-            font-family: "Merriweather", serif;
-        }
-        .small-text {
-            font-size: 1.5rem;
-            animation: fadeIn 3s ease-in-out;
-        }
-        .profile-image {
-            width: 200px;
-            height: auto;
-            margin-top: 20px;
-            border-radius: 10px;
-            animation: fadeIn 4s ease-in-out;
-        }
-        @keyframes fadeIn {
-            0% { opacity: 0; transform: translateY(-20px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "DM Sans", system-ui, sans-serif;
+      overflow: hidden;
+      transition: background-color .4s, color .4s;
+    }
 
-        /* Canvas styling */
-        canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: -1; /* Makes sure the canvas is behind other content */
-        }
+    /* ---------- soft colour background (taken from the avatar's outfit) ---------- */
+    .blobs { position: fixed; inset: 0; z-index: -1; filter: blur(70px); opacity: var(--blob-opacity); transition: opacity .4s; }
+    .blobs span {
+      position: absolute; width: 42vmax; height: 42vmax; border-radius: 50%;
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+    .blobs span:nth-child(1) { background: #ffb38a; top: -12vmax; left: -10vmax; }
+    .blobs span:nth-child(2) { background: #f5a3d4; bottom: -16vmax; right: -8vmax; animation-delay: -7s; }
+    .blobs span:nth-child(3) { background: #c3b5ff; top: 30%; right: 20%; width: 30vmax; height: 30vmax; animation-delay: -14s; }
+    .blobs span:nth-child(4) { background: #c8eca0; bottom: -10vmax; left: 15%; width: 26vmax; height: 26vmax; animation-delay: -3s; }
+    @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.15); } }
 
-        /* Icons styling */
-        .social-icons {
-            position: fixed;
-            bottom: 20px;
-            left: 20px;
-            display: flex;
-            gap: 15px;
-        }
+    /* ---------- layout ---------- */
+    main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1rem, 5vw, 5rem);
+      padding: 2rem;
+      width: 100%;
+      max-width: 1100px;
+    }
 
-        .social-icons i {
-            font-size: 2rem;
-            color: white;
-            cursor: pointer;
-            transition: color 0.3s;
-        }
+    .intro { max-width: 30rem; }
 
-        .social-icons i:hover {
-            color: #0077b5; /* LinkedIn blue on hover */
-        }
+    h1 {
+      font-family: "Merriweather", Georgia, serif;
+      font-weight: 900;
+      font-size: clamp(2.4rem, 6vw, 4.5rem);
+      line-height: 1.05;
+      letter-spacing: -.02em;
+      margin: 0 0 .75rem;
+    }
 
-        .social-icons .github:hover {
-            color: #333; /* GitHub gray on hover */
-        }
-    </style>
+    .tagline {
+      font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+      color: var(--muted);
+      margin: 0 0 2rem;
+    }
+
+    .email {
+      display: inline-block;
+      padding: .9rem 1.5rem;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      color: var(--btn-ink);
+      font-weight: 500;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s;
+      box-shadow: 0 6px 20px -8px var(--shadow);
+    }
+    .email:hover, .email:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 28px -10px var(--shadow); }
+    .email:focus-visible { outline: 3px solid #c3b5ff; outline-offset: 3px; }
+
+    /* entrance */
+    .rise { opacity: 0; animation: rise .9s cubic-bezier(.2, .8, .2, 1) forwards; }
+    .d1 { animation-delay: .1s; } .d2 { animation-delay: .25s; } .d3 { animation-delay: .4s; } .d4 { animation-delay: .2s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- 3D avatar ---------- */
+    .stage {
+      position: relative;
+      flex-shrink: 0;
+      width: clamp(300px, 40vw, 480px);
+      height: clamp(420px, 82vh, 720px);
+    }
+    .stage canvas {
+      display: block;
+      width: 100%; height: 100%;
+      cursor: grab;
+      touch-action: pan-y;
+      outline: none;
+      opacity: 0;
+      transition: opacity .6s;
+    }
+    .stage canvas:active { cursor: grabbing; }
+    .stage.ready canvas { opacity: 1; }
+    /* while her 3D scene downloads: her loader, a progress bar and a line of text */
+    .loader {
+      position: absolute; inset: 0;
+      display: none; place-content: center; justify-items: center; gap: .9rem;
+      color: var(--muted); font-size: .95rem;
+      transition: opacity .5s;
+    }
+    .desk-scene .loader { display: grid; }
+    /* Martha's loader: two shapes rolling around each other (white in dark mode, ink in light) */
+    .loader .spin { display: inline-flex; gap: 5px; margin-bottom: .2rem; }
+    .loader .spin::before, .loader .spin::after {
+      content: ""; width: 35px; aspect-ratio: 1;
+      box-shadow: 0 0 0 3px inset var(--ink);
+      animation: 2s infinite linear;
+      animation-name: l3-1, l3-2;
+      animation-delay: -1s, 0s;
+    }
+    .loader .spin::after { --s: -1; }
+    @keyframes l3-1 {
+      0%   { border-radius: 50% 0 0 50%; }
+      25%  { border-radius: 50% 50% 0 0; }
+      50%  { border-radius: 0 50% 50% 0; }
+      75%  { border-radius: 0 0 50% 50%; }
+      100% { border-radius: 50% 0 0 50%; }
+    }
+    @keyframes l3-2 {
+      0%   { transform: scaleX(var(--s, 1)) rotate(0deg); }
+      100% { transform: scaleX(var(--s, 1)) rotate(-360deg); }
+    }
+    .loader .bar {
+      width: 9rem; height: .45rem; border-radius: 1rem; overflow: hidden;
+      background: color-mix(in srgb, var(--ink) 12%, transparent);
+    }
+    .loader .bar i {
+      display: block; height: 100%; width: calc(var(--p, 4) * 1%); border-radius: inherit;
+      background: linear-gradient(90deg, #f7a8c4, #f78fb3, #c792ea);
+      transition: width .3s ease;
+    }
+    .stage.ready .loader { opacity: 0; pointer-events: none; }
+    /* no 3D support at all: just the words */
+    html:not(.desk-scene) .stage { display: none; }
+
+    /* ---------- theme toggle ---------- */
+    .theme {
+      position: fixed; top: 1.25rem; right: 1.25rem;
+      width: 2.75rem; height: 2.75rem;
+      border: 0; border-radius: 50%;
+      background: transparent; color: var(--ink);
+      display: grid; place-items: center;
+      cursor: pointer;
+      transition: background .2s, transform .4s;
+      z-index: 2;
+    }
+    .theme:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+    .theme:active { transform: rotate(40deg); }
+    .theme svg { width: 1.35rem; height: 1.35rem; }
+    .theme .sun { display: none; }
+    .sound { right: 4.25rem; }
+    .stage canvas, .sound { display: none; }
+    .desk-scene .stage canvas { display: block; }
+    .desk-scene .sound { display: grid; }
+    .sound .on, .sound[aria-pressed="true"] .off { display: none; }
+    .sound[aria-pressed="true"] .on { display: block; }
+    [data-theme="dark"] .theme .sun { display: block; }
+    [data-theme="dark"] .theme .moon { display: none; }
+
+    /* ---------- small screens and portrait tablets: stack ---------- */
+    @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
+      body { overflow-y: auto; }
+      main { flex-direction: column-reverse; text-align: center; padding: 3rem 1.5rem 2rem; gap: .5rem; }
+      .stage { width: 100%; height: 54vh; height: 54dvh; }
+      .tagline { margin-bottom: 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .rise { opacity: 1; }
+    }
+  </style>
 </head>
 <body>
-    <div class="toggle-container">
-        <img id="moonIcon" class="toggle-icon" src="https://cdn-icons-png.flaticon.com/512/1164/1164940.png" alt="Moon Icon">
-        <img id="sunIcon" class="toggle-icon hidden" src="https://cdn-icons-png.flaticon.com/512/1164/1164954.png" alt="Sun Icon">
+  <div class="blobs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <button class="theme" id="theme" aria-label="Toggle dark mode">
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+
+  <button class="theme sound" id="sound" aria-label="Turn sound on" aria-pressed="false">
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+  </button>
+
+  <main>
+    <section class="intro">
+      <h1 class="rise d1">I am Martha.</h1>
+      <p class="tagline rise d2">Got an idea? Let me blow your mind.</p>
+      <a class="email rise d3" href="mailto:marthapraisekatusiime721@gmail.com">
+        Say hello
+      </a>
+    </section>
+
+    <div class="stage rise d4" id="stage">
+      <div class="loader" id="loader" aria-hidden="true">
+        <div class="spin"></div>
+                <div class="bar"><i></i></div>
+        <span>Martha is on her way…</span>
+      </div>
+      <canvas id="scene" tabindex="0" role="img" aria-label="Martha's 3D avatar. Press Enter for a move."></canvas>
     </div>
-    <div class="text-container">
-        <div class="big-text">I am Martha. </div>
-        <div class="small-text">Got an idea? Let me blow your mind</div>
-        <img class="profile-image" src="marthaa-removebg-preview.png" alt="Profile Image">
-    </div>
+  </main>
 
-    <!-- Canvas for 3D scene -->
-    <canvas id="webglCanvas"></canvas>
+  <script>
+    // ---- theme: remembers choice, otherwise follows the system ----
+    const root = document.documentElement;
+    let saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    root.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.getElementById("theme").addEventListener("click", () => {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+    });
+  </script>
 
-    <!-- Social Media Icons -->
-    <div class="social-icons">
-    <a href="https://github.com/marthaea" target="_blank" aria-label="GitHub">
-        <i class="fab fa-github github"></i>
-    </a>
+  <script type="module">
+    // Martha's 3D desk scene shows on every screen, with a progress ring while it loads.
+    // Browsers without WebGL just show the words.
+    const PHONE = matchMedia("(max-width: 760px)").matches;
+    const params = new URLSearchParams(location.search);
+    const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+    const DESK_SCENE = webgl;
+    if (DESK_SCENE) {
+    document.documentElement.classList.add("desk-scene");
+    const THREE = await import("three");
+    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const { VRMLoaderPlugin, VRMUtils } = await import("@pixiv/three-vrm");
 
-    <a href="https://www.linkedin.com/in/martha-praise-katusiime-15455b328" target="_blank" aria-label="LinkedIn">
-        <i class="fab fa-linkedin"></i>
-    </a>
+    const stage = document.getElementById("stage");
+    const canvas = document.getElementById("scene");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const TAU = Math.PI * 2;
 
-    <!-- Email -->
-    <a href="mailto:marthapraisekatusiime721@gmail.com" aria-label="Email me">
-        <i class="fas fa-envelope"></i>
-    </a>
-</div>
+    // ---------------------------------------------------------------- renderer
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));   // phones: sharp enough, and kinder to the battery
+    // if the graphics card gives up (it happens on some phones), keep just the words
+    canvas.addEventListener("webglcontextlost", () => {
+      stage.classList.remove("ready");
+      document.documentElement.classList.remove("desk-scene");
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
 
-    <script>
-        // Dark/Light mode toggle function
-        const moonIcon = document.getElementById("moonIcon");
-        const sunIcon = document.getElementById("sunIcon");
+    const hemi = new THREE.HemisphereLight(0xfff6fb, 0x6b5a7a, 2.2); scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(3, 5, 5); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xd9ccff, 2.2); rim.position.set(-4, 3, -4); scene.add(rim);
+    const warm = new THREE.DirectionalLight(0xffd9c2, 0.9); warm.position.set(-4, 1, 3); scene.add(warm);
 
-        function toggleMode() {
-            document.body.classList.toggle("light-mode");
-            moonIcon.classList.toggle("hidden");
-            sunIcon.classList.toggle("hidden");
+    // ---------------------------------------------------------------- helpers
+    function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    const rand = rng(11);
+    const mat = (color, roughness = 0.6) => new THREE.MeshStandardMaterial({ color, roughness });
+    function group(parent, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+    function add(parent, geo, material, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); parent.add(m); return m; }
+    const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+    // ---------------------------------------------------------------- materials
+    const skin = mat(0x9a6244, 0.5);
+    const white = mat(0xf6f3ef, 0.45);
+    const orange = mat(0xf5a04a, 0.35);
+
+    // ---------------------------------------------------------------- a little desk speaker (built further down, once the desk exists)
+
+    // soft contact shadow
+    const shadowTex = (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const g = c.getContext("2d"), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, "rgba(40,20,60,.5)"); grad.addColorStop(1, "rgba(40,20,60,0)");
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    const shadow = add(scene, new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }), 0, 0.005, 0.05);
+    shadow.rotation.x = -Math.PI / 2;
+
+    // ---------------------------------------------------------------- music notes
+    const noteMats = [];
+    for (const glyph of ["♪", "♫", "</>", "{ }", "♡", ";"]) for (const col of ["#ff8a5c", "#f06bb5", "#8f7cff", "#5fb83d", "#f5b700"]) {
+      const c = document.createElement("canvas"); c.width = c.height = 96;
+      const code = /[<{;]/.test(glyph);
+      const g = c.getContext("2d"); g.fillStyle = col;
+      g.font = code ? "bold 38px ui-monospace, Consolas, monospace" : "bold 72px system-ui, sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(glyph, 48, 52);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      noteMats.push(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    }
+    const notes = [];
+    const tmp = new THREE.Vector3();
+    function spawnNote() {
+      const s = rand() < 0.5 ? -1 : 1;
+      const sp = new THREE.Sprite(noteMats[(rand() * noteMats.length) | 0].clone());
+      speaker.localToWorld(tmp.set(0.05 * s, 0.4, 0.05));          // notes float up out of her speaker
+      sp.position.copy(tmp); sp.scale.setScalar(0.01);
+      scene.add(sp);
+      notes.push({ sp, s, age: 0, life: 2.4 + rand() * 0.8, wob: rand() * TAU });
+    }
+
+    // ---------------------------------------------------------------- the set: Martha coding at her desk
+    const BODY_SCALE = 2.25;     // her model is in metres; this matches the scene's units
+    const BODY_YAW = 0.22;       // turned slightly toward the big screen
+    const DESK_Y = 1.5;          // desk top height
+    const set = group(scene);    // everything; dragging turns it a little
+    shadow.visible = false;
+
+    const deskMat = new THREE.MeshStandardMaterial({ color: 0xf6f1eb, roughness: 0.32 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe9c9d5, roughness: 0.45 });
+    const paintDesk = () => deskMat.color.set(document.documentElement.dataset.theme === "dark" ? 0x3a3046 : 0xf6f1eb);
+    paintDesk();
+    new MutationObserver(paintDesk).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    // desk: top + a front panel that hides her legs
+    add(set, new THREE.BoxGeometry(3.3, 0.07, 0.95), deskMat, 0.25, DESK_Y, 0.62);
+    add(set, new THREE.BoxGeometry(3.2, 1.45, 0.05), deskMat, 0.25, DESK_Y - 0.75, 1.06);
+    add(set, new THREE.BoxGeometry(3.3, 0.025, 0.96), trimMat, 0.25, DESK_Y - 0.045, 0.62);
+    // chair back, peeking out behind her shoulders
+    const chair = add(set, new THREE.CapsuleGeometry(0.42, 0.55, 8, 24), new THREE.MeshStandardMaterial({ color: 0xd88aa6, roughness: 0.6 }), -0.42, 2.4, -0.62);
+    chair.scale.z = 0.3;
+    // ---- time of day (her local clock; add ?hour=22 to the address to preview) ----
+    const hourParam = new URLSearchParams(location.search).get("hour");
+    const HOUR = hourParam !== null && hourParam !== "" && !isNaN(+hourParam) ? ((+hourParam % 24) + 24) % 24 : new Date().getHours();
+    const TOD = HOUR >= 5 && HOUR < 12 ? "morning" : HOUR >= 12 && HOUR < 18 ? "afternoon" : "night";
+
+    // pink mug with a heart
+    const mugRest = new THREE.Vector3(-0.95, DESK_Y + 0.15, 0.5);
+    const mug = group(set, mugRest.x, mugRest.y, mugRest.z);
+    {
+      const pink = new THREE.MeshStandardMaterial({ color: 0xf3a6c0, roughness: 0.35 });
+      add(mug, new THREE.CylinderGeometry(0.11, 0.1, 0.24, 24), pink);
+      add(mug, new THREE.TorusGeometry(0.065, 0.02, 8, 16), pink, -0.12, 0, 0).rotation.y = Math.PI / 2;
+      add(mug, new THREE.CylinderGeometry(0.095, 0.095, 0.01, 20), mat(0x5a3a2a, 0.3), 0, 0.105, 0);
+    }
+    // morning coffee steam
+    const steam = [];
+    if (TOD === "morning") {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      for (let i = 0; i < 4; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
+        mug.add(sp); steam.push({ sp, off: i / 4 });
+      }
+    }
+
+    // a little potted plant that grows a new leaf every time her build passes
+    const plant = group(set, -1.2, DESK_Y + 0.035, 0.86);
+    {
+      // terracotta pot with a rolled rim, a saucer and dark soil
+      const pts = [[0, 0], [0.085, 0], [0.1, 0.012], [0.118, 0.2], [0.132, 0.205], [0.136, 0.25], [0.122, 0.255], [0.118, 0.235], [0, 0.235]]
+        .map(([x, y]) => new THREE.Vector2(x, y));
+      const clay = new THREE.MeshStandardMaterial({ color: 0xc8714a, roughness: 0.85 });
+      add(plant, new THREE.LatheGeometry(pts, 40), clay);
+      add(plant, new THREE.CylinderGeometry(0.14, 0.125, 0.018, 40), clay, 0, 0.009, 0);
+      const soil = add(plant, new THREE.CircleGeometry(0.117, 32), new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 1 }), 0, 0.232, 0);
+      soil.rotation.x = -Math.PI / 2;
+    }
+    // one leaf: a pointed oval, folded along its middle and curling down at the tip,
+    // darker at the stem and lighter at the edges, with a pale midrib
+    function leafGeometry(len, wid, hue) {
+      const U = 12, Vn = 8, pos = [], col = [], idx = [], c = new THREE.Color();
+      for (let i = 0; i <= U; i++) {
+        const u = i / U, w = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.9);
+        for (let j = 0; j <= Vn; j++) {
+          const v = j / Vn * 2 - 1;
+          pos.push(v * w, u * len * (1 - 0.06 * v * v), Math.abs(v) * w * 0.32 - 0.5 * len * u * u * 0.45);
+          const rib = Math.abs(v) < 0.14 ? 0.12 : 0;
+          c.setHSL(hue, 0.5, 0.2 + 0.1 * u + 0.06 * Math.abs(v) + rib);
+          col.push(c.r, c.g, c.b);
         }
-
-        moonIcon.addEventListener("click", toggleMode);
-        sunIcon.addEventListener("click", toggleMode);
-        
-        // Three.js: Create scene, camera, and renderer
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("webglCanvas") });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        
-        // Create a cube
-        const geometry = new THREE.BoxGeometry();
-        const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-        const cube = new THREE.Mesh(geometry, material);
-        scene.add(cube);
-
-        // Set camera position
-        camera.position.z = 5;
-
-        // Animate the cube
-        function animate() {
-            requestAnimationFrame(animate);
-            cube.rotation.x += 0.01;
-            cube.rotation.y += 0.01;
-            renderer.render(scene, camera);
+      }
+      for (let i = 0; i < U; i++) for (let j = 0; j < Vn; j++) {
+        const a = i * (Vn + 1) + j, b = a + Vn + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    }
+    const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x5b8a3a, roughness: 0.7 });
+    const growing = [];
+    let leafCount = 0;
+    function growLeaf(instant) {
+      if (leafCount >= 22) return;
+      const i = leafCount++, a = i * 2.39996;                    // golden angle: leaves spiral naturally
+      const out = 0.03 + Math.min(i, 14) * 0.006, up = 0.07 + Math.min(i, 16) * 0.011 + rand() * 0.03;
+      const tip = new THREE.Vector3(Math.cos(a) * out, 0.235 + up, Math.sin(a) * out);
+      const g = group(plant, 0, 0, 0);
+      const stem = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.23, 0), new THREE.Vector3(tip.x * 0.3, 0.235 + up * 0.6, tip.z * 0.3), tip]);
+      add(g, new THREE.TubeGeometry(stem, 8, 0.004, 5), stemMat);
+      const leaf = add(g, leafGeometry(0.15 + rand() * 0.05, 0.065 + rand() * 0.015, 0.27 + rand() * 0.05), leafMat, tip.x, tip.y, tip.z);
+      leaf.rotation.order = "YXZ";
+      leaf.rotation.set(-0.55 - rand() * 0.5, -a - Math.PI / 2, 0);   // leaning out and away from the stem
+      g.userData.full = new THREE.Vector3(1, 1, 1);
+      g.userData.grow = instant ? 1 : 0;
+      g.scale.setScalar(instant ? 1 : 0.001);
+      growing.push(g);
+      if (leafCount === 14) {                                   // after a few good builds, it flowers
+        const flower = group(plant, 0.01, 0.235 + 0.27, 0.01);
+        add(flower, new THREE.CylinderGeometry(0.003, 0.004, 0.27, 5), stemMat, 0, -0.135, 0);
+        const petal = new THREE.SphereGeometry(0.022, 12, 8);
+        for (let k = 0; k < 5; k++) {
+          const p = add(flower, petal, mat(0xf78fb3, 0.5), Math.cos(k * TAU / 5) * 0.022, 0, Math.sin(k * TAU / 5) * 0.022);
+          p.scale.set(1.2, 0.35, 0.75); p.rotation.y = -k * TAU / 5;
         }
+        add(flower, new THREE.SphereGeometry(0.012, 10, 8), mat(0xffd36b, 0.5), 0, 0.006, 0);
+        flower.userData.full = new THREE.Vector3(1, 1, 1); flower.userData.grow = 0; flower.scale.setScalar(0.001);
+        growing.push(flower);
+      }
+    }
+    for (let i = 0; i < 12; i++) growLeaf(true);
 
-        animate();
-    </script>
+    // night: a desk lamp and fairy lights
+    const fairy = [];
+    let lampLight = null;
+    if (TOD === "night") {
+      const lamp = group(set, -1.3, DESK_Y + 0.035, 0.3);
+      const lampMat = mat(0xf6e3ea, 0.4);
+      add(lamp, new THREE.CylinderGeometry(0.13, 0.15, 0.04, 24), lampMat);
+      add(lamp, new THREE.CylinderGeometry(0.018, 0.018, 0.7, 8), lampMat, 0, 0.35, 0);
+      const headL = group(lamp, 0.06, 0.72, 0);
+      headL.rotation.z = -0.9;
+      add(headL, new THREE.ConeGeometry(0.15, 0.2, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xf3a6c0, roughness: 0.4, side: THREE.DoubleSide }));
+      add(headL, new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c9 }), 0, -0.05, 0);
+      lampLight = new THREE.PointLight(0xffc98a, 3.2, 4, 1.4);
+      lampLight.position.set(-1.1, DESK_Y + 0.65, 0.35); set.add(lampLight);
+
+      const pts = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40, x = -1.45 + u * 3.6;
+        pts.push(new THREE.Vector3(x, 3.38 - 0.18 * Math.sin(u * Math.PI * 3) ** 2, -1.15));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      add(set, new THREE.TubeGeometry(curve, 120, 0.006, 4), mat(0x3a3046, 0.8));
+      const cols = [0xffd08a, 0xf78fb3, 0xc6b8ff, 0xffd08a, 0x9ee6c0];
+      for (let i = 0; i < 28; i++) {
+        const m = new THREE.MeshBasicMaterial({ color: cols[i % cols.length] });
+        const b = add(set, new THREE.SphereGeometry(0.03, 10, 8), m);
+        b.position.copy(curve.getPoint((i + 0.5) / 28)); b.position.y -= 0.03;
+        fairy.push({ m, base: new THREE.Color(cols[i % cols.length]), ph: rand() * TAU, sp: 1.5 + rand() * 2 });
+      }
+    }
+
+    // laptop: its lid faces her, so we see the back of it with a sticker
+    const laptop = group(set, -0.276, DESK_Y + 0.04, 0.745);   // far enough forward that her fingers stay on the keys
+    laptop.rotation.y = BODY_YAW;
+    add(laptop, new THREE.BoxGeometry(1.0, 0.03, 0.62), mat(0xcfc8d8, 0.3), 0, 0, -0.05);
+    {
+      const lidBack = (() => {
+        const c = document.createElement("canvas"); c.width = 512; c.height = 340; const g = c.getContext("2d");
+        g.fillStyle = "#d9d2e4"; g.fillRect(0, 0, 512, 340);
+        g.fillStyle = "#f78fb3"; g.font = "bold 92px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("♡", 256, 150);
+        g.fillStyle = "#8f7cff"; g.font = "bold 46px ui-monospace, Consolas, monospace"; g.fillText("</>", 256, 245);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+      })();
+      const lid = group(laptop, 0, 0.015, 0.26);
+      lid.rotation.x = 0.28;                         // leaning back, away from her
+      const lidMats = [mat(0xcfc8d8, 0.3), mat(0xcfc8d8, 0.3), mat(0xcfc8d8, 0.3), mat(0xcfc8d8, 0.3),
+        new THREE.MeshStandardMaterial({ map: lidBack, roughness: 0.3 }), new THREE.MeshBasicMaterial({ color: 0x2a2140 })];
+      add(lid, new THREE.BoxGeometry(1.0, 0.5, 0.025), lidMats, 0, 0.25, 0);
+    }
+    // the laptop screen lights her face
+    const glow = new THREE.PointLight(0xc6b8ff, 2.2, 3.2, 1.5);
+    glow.position.set(-0.32, 2.1, 0.55); set.add(glow);
+
+    // her big monitor on a stand, on the desk beside her, facing us
+    const BIG_W = 1.62, BIG_H = 0.955, MON_UP = 0.42;   // screen size, and how high the stand lifts it
+    const bigCanvas = document.createElement("canvas"); bigCanvas.width = 1024; bigCanvas.height = 604;
+    const bigTex = new THREE.CanvasTexture(bigCanvas); bigTex.colorSpace = THREE.SRGBColorSpace; bigTex.anisotropy = 4;
+    const big = group(set, 1.0, DESK_Y + 0.035 + MON_UP + BIG_H / 2, 0.3);
+    big.rotation.y = -0.22;
+    {
+      const shell = mat(0x1b1724, 0.35);
+      add(big, new THREE.BoxGeometry(BIG_W + 0.06, BIG_H + 0.06, 0.05), shell, 0, 0, -0.026);             // thin bezel
+      add(big, new THREE.BoxGeometry(BIG_W * 0.6, BIG_H * 0.55, 0.06), shell, 0, -0.03, -0.08);          // the bulge at the back
+      add(big, new THREE.PlaneGeometry(BIG_W, BIG_H), new THREE.MeshBasicMaterial({ map: bigTex }), 0, 0, 0.001);
+      const metal = new THREE.MeshStandardMaterial({ color: 0xc9c3d3, metalness: 0.55, roughness: 0.3 });
+      const floor = -(MON_UP + BIG_H / 2);                                                               // the desk top, in the monitor's frame
+      add(big, new THREE.BoxGeometry(0.1, MON_UP + BIG_H * 0.4, 0.03), metal, 0, floor + (MON_UP + BIG_H * 0.4) / 2, -0.13);   // neck
+      const foot = add(big, new THREE.CylinderGeometry(0.3, 0.32, 0.022, 40), metal, 0, floor + 0.011, -0.1);               // round foot
+      foot.scale.z = 0.62;
+    }
+    const bigGlow = new THREE.PointLight(0xffb3cf, 1.2, 3, 1.5);
+    bigGlow.position.set(0.95, 2.4, 0.75); set.add(bigGlow);
+
+    // her desk speaker, at the front corner beside the monitor
+    const speaker = group(set, 1.68, DESK_Y + 0.035, 0.82);
+    speaker.rotation.y = -0.22;
+    const SPK = { w: 0.25, h: 0.38, d: 0.22 };
+    add(speaker, new THREE.BoxGeometry(SPK.w, SPK.h, SPK.d), new THREE.MeshStandardMaterial({ color: 0x2a2433, roughness: 0.55 }), 0, SPK.h / 2, 0);
+    const trim = mat(0xf78fb3, 0.4), coneMat = mat(0x16121b, 0.8);
+    const woofer = group(speaker, 0, 0.13, SPK.d / 2 + 0.002);
+    add(woofer, new THREE.CircleGeometry(0.08, 32), coneMat);
+    add(woofer, new THREE.TorusGeometry(0.08, 0.009, 8, 32), trim);
+    add(woofer, new THREE.SphereGeometry(0.026, 16, 10), mat(0x2f2836, 0.5)).scale.z = 0.45;
+    const tweeter = group(speaker, 0, 0.29, SPK.d / 2 + 0.002);
+    add(tweeter, new THREE.CircleGeometry(0.03, 24), coneMat);
+    add(tweeter, new THREE.TorusGeometry(0.03, 0.006, 8, 24), trim);
+    const speakerLed = add(speaker, new THREE.SphereGeometry(0.009, 10, 8), new THREE.MeshBasicMaterial({ color: 0x4a4152 }), 0.09, 0.035, SPK.d / 2 + 0.002);
+
+    // ---------------------------------------------------------------- live code (about the real Martha)
+    if (TOD === "night") {                             // dim the room; the lamp and screens glow
+      hemi.intensity *= 0.42; key.intensity *= 0.3; rim.intensity *= 0.75; warm.intensity *= 0.5;
+      bigGlow.intensity *= 1.6;
+    }
+    // VS Code's Dark+ colours
+    const C = { kw: "#569cd6", ctl: "#c586c0", id: "#9cdcfe", tx: "#d4d4d4", str: "#ce9178", fn: "#dcdcaa", cm: "#6a9955", tag: "#4ec9b0", br: "#808080", pk: "#f78fb3" };
+    const HELLO = { morning: "// coffee first, then code", afternoon: "// afternoon flow", night: "// late night commits" }[TOD];
+    const FILES = ["martha.ts", "Idea.tsx", "index.ts"];
+    const SNIPPETS = [
+      [[[HELLO, C.cm]],
+       [["const ", C.kw], ["martha", C.id], [" = {", C.tx]],
+       [["  ", C.tx], ["vibe", C.id], [": ", C.tx], ['"feminine"', C.str], [",", C.tx]],
+       [["  ", C.tx], ["also", C.id], [": ", C.tx], ['"I code"', C.str], [",", C.tx]],
+       [["  ", C.tx], ["stack", C.id], [": [", C.tx], ['"React"', C.str], [", ", C.tx], ['"TS"', C.str], [", ", C.tx], ['"Tailwind"', C.str], ["],", C.tx]],
+       [["  ", C.tx], ["loves", C.fn], [": () ", C.tx], ["=>", C.kw], [" ", C.tx], ['"clean code"', C.str], [",", C.tx]],
+       [["};", C.tx]]],
+      [[["// creativity + purpose", C.cm]],
+       [["export ", C.ctl], ["function ", C.kw], ["Idea", C.fn], ["({ ", C.tx], ["spark", C.id], [" }) {", C.tx]],
+       [["  const ", C.kw], ["vision", C.id], [" = ", C.tx], ["useCreativity", C.fn], ["(", C.tx], ["spark", C.id], [");", C.tx]],
+       [["  return ", C.ctl], ["<", C.br], ["Purpose", C.tag], [">", C.br], ["{", C.kw], ["vision", C.id], ["}", C.kw], ["</", C.br], ["Purpose", C.tag], [">", C.br], [";", C.tx]],
+       [["}", C.tx]]],
+      [[["// TODO: blow your mind", C.cm]],
+       [["await ", C.ctl], ["coffee", C.id], [".", C.tx], ["refill", C.fn], ["();", C.tx]],
+       [["await ", C.ctl], ["ship", C.fn], ["(", C.tx], ["idea", C.id], [", { ", C.tx], ["with", C.id], [": ", C.tx], ['"Vite"', C.str], [" });", C.tx]],
+       [["export default ", C.ctl], ["martha", C.id], [";", C.tx]]]
+    ];
+    const GREET = { morning: "good morning", afternoon: "good afternoon", night: "late night" }[TOD];
+    // build results pop up as VS Code notifications
+    const BANNER = {
+      ok: ["#89d185", "✓", "Build passed"],
+      err: ["#f14c4c", "⊗", "TypeError: coffee is undefined"],
+      mail: ["#75beff", "ⓘ", "New message: talk soon"]
+    };
+    let snip = 0, typed = 0, status = null, statusUntil = 0;
+    const snipLen = s => s.reduce((n, line) => n + line.reduce((m, [str]) => m + str.length, 0) + 1, 0);
+    // the monitor shows VS Code: title bar, activity bar, explorer, tabs, the editor and the status bar
+    const UI = "'Segoe UI', system-ui, -apple-system, sans-serif", MONO = "ui-monospace, Consolas, 'Cascadia Code', monospace";
+    const FILE_ICON = { ts: ["TS", "#3178c6"], tsx: ["⚛", "#61dafb"], json: ["{}", "#cbcb41"], md: ["M↓", "#519aba"] };
+    const fileIcon = f => FILE_ICON[f.split(".").pop()];
+    function drawBig(t) {
+      const g = bigCanvas.getContext("2d"), W = bigCanvas.width, H = bigCanvas.height;
+      const TB = 34, ACT = 50, SIDE = 196, TABS = 40, CRUMB = 28, SB = 28, X0 = ACT + SIDE;
+      g.textBaseline = "middle";
+      g.fillStyle = "#1e1e1e"; g.fillRect(0, 0, W, H);
+
+      // title bar
+      g.fillStyle = "#3c3c3c"; g.fillRect(0, 0, W, TB);
+      [["#ff5f57", 20], ["#febc2e", 42], ["#28c840", 64]].forEach(([c, x]) => { g.fillStyle = c; g.beginPath(); g.arc(x, TB / 2, 7, 0, TAU); g.fill(); });
+      g.fillStyle = "#cccccc"; g.font = `400 16px ${UI}`; g.textAlign = "center";
+      g.fillText(FILES[snip] + " — portfolio — Visual Studio Code", W / 2, TB / 2 + 1);
+      g.textAlign = "left";
+
+      // activity bar: explorer (active), search, source control, extensions
+      g.fillStyle = "#333333"; g.fillRect(0, TB, ACT, H - TB - SB);
+      g.fillStyle = "#ffffff"; g.fillRect(0, TB + 8, 3, 40);
+      g.lineWidth = 2.4; g.lineJoin = "round";
+      const icon = (y, on, draw) => { g.strokeStyle = on ? "#ffffff" : "#858585"; g.beginPath(); draw(25, y); g.stroke(); };
+      icon(TB + 28, true, (x, y) => { g.rect(x - 9, y - 11, 14, 18); g.moveTo(x - 4, y - 14); g.lineTo(x + 9, y - 14); g.lineTo(x + 9, y + 4); });
+      icon(TB + 78, false, (x, y) => { g.arc(x - 2, y - 2, 8, 0, TAU); g.moveTo(x + 4, y + 4); g.lineTo(x + 11, y + 11); });
+      icon(TB + 128, false, (x, y) => { g.arc(x - 6, y - 9, 3.5, 0, TAU); g.moveTo(x - 6, y - 5); g.lineTo(x - 6, y + 10); g.moveTo(x + 7, y - 6); g.arc(x + 7, y - 9, 3.5, Math.PI / 2, Math.PI / 2 + TAU); g.moveTo(x + 7, y - 5); g.quadraticCurveTo(x + 7, y + 3, x - 6, y + 5); });
+      icon(TB + 178, false, (x, y) => { g.rect(x - 11, y - 3, 9, 9); g.rect(x - 2, y - 3, 9, 9); g.rect(x - 11, y + 6, 9, 9); g.rect(x + 1, y - 14, 9, 9); });
+
+      // explorer
+      g.fillStyle = "#252526"; g.fillRect(ACT, TB, SIDE, H - TB - SB);
+      g.fillStyle = "#bbbbbb"; g.font = `400 13px ${UI}`; g.fillText("EXPLORER", ACT + 18, TB + 20);
+      g.font = `700 13px ${UI}`; g.fillText("⌄  PORTFOLIO", ACT + 8, TB + 50);
+      const tree = [["⌄  src", 0, null], ...FILES.map(f => [f, 1, f]), ["package.json", 0, "package.json"], ["README.md", 0, "README.md"]];
+      tree.forEach(([label, depth, f], i) => {
+        const y = TB + 78 + i * 28;
+        if (f === FILES[snip]) { g.fillStyle = "#37373d"; g.fillRect(ACT, y - 14, SIDE, 28); }
+        let x = ACT + 14 + depth * 16;
+        if (f) { const [txt, col] = fileIcon(f); g.fillStyle = col; g.font = `700 11px ${UI}`; g.fillText(txt, x, y + 1); x += 22; }
+        g.fillStyle = f === FILES[snip] ? "#ffffff" : "#cccccc"; g.font = `400 15px ${UI}`; g.fillText(label, x, y + 1);
+      });
+
+      // tabs
+      g.fillStyle = "#252526"; g.fillRect(X0, TB, W - X0, TABS);
+      let tx = X0;
+      FILES.forEach((f, i) => {
+        g.font = `400 15px ${UI}`;
+        const w = 46 + g.measureText(f).width + 30, on = i === snip;
+        g.fillStyle = on ? "#1e1e1e" : "#2d2d2d"; g.fillRect(tx, TB, w, TABS);
+        if (on) { g.fillStyle = C.pk; g.fillRect(tx, TB, w, 2); }
+        g.fillStyle = "#252526"; g.fillRect(tx + w - 1, TB, 1, TABS);
+        const [txt, col] = fileIcon(f); g.fillStyle = col; g.font = `700 11px ${UI}`; g.fillText(txt, tx + 14, TB + TABS / 2 + 1);
+        g.fillStyle = on ? "#ffffff" : "#969696"; g.font = `400 15px ${UI}`; g.fillText(f, tx + 38, TB + TABS / 2 + 1);
+        if (on) { g.fillStyle = "#cccccc"; g.fillText("×", tx + w - 22, TB + TABS / 2); }
+        tx += w;
+      });
+      // breadcrumb
+      g.fillStyle = "#a9a9a9"; g.font = `400 13px ${UI}`; g.fillText("src  ›  " + FILES[snip], X0 + 18, TB + TABS + CRUMB / 2);
+
+      // the code, typed so far
+      const LH = 44, top = TB + TABS + CRUMB + 10, cx = X0 + 64;
+      g.font = `400 30px ${MONO}`;
+      let left = typed, line = 0, col = 0, x = cx;
+      const rows = SNIPPETS[snip];
+      for (let i = 0; i < rows.length && left >= 0; i++) {
+        const y = top + i * LH + LH / 2;
+        line = i; x = cx; col = 0;
+        for (const [str, c] of rows[i]) {
+          if (left <= 0) break;
+          const part = str.slice(0, left); left -= part.length;
+          g.fillStyle = c; g.fillText(part, x, y + 1); x += g.measureText(part).width; col += part.length;
+        }
+        left -= 1;
+        if (left >= 0 && i + 1 < rows.length) { line = i + 1; x = cx; col = 0; }
+      }
+      // current line, gutter numbers, cursor
+      const cy = top + line * LH;
+      g.strokeStyle = "#282828"; g.lineWidth = 2; g.strokeRect(X0 + 1, cy + 1, W - X0 - 80, LH - 2);
+      g.textAlign = "right"; g.font = `400 24px ${MONO}`;
+      for (let i = 0; i <= line; i++) { g.fillStyle = i === line ? "#c6c6c6" : "#6e7681"; g.fillText(String(i + 1), X0 + 46, top + i * LH + LH / 2 + 1); }
+      g.textAlign = "left";
+      if (!status && Math.floor(t * 2.4) % 2 === 0) { g.fillStyle = C.pk; g.fillRect(x + 1, cy + 6, 3, LH - 12); }
+      // minimap
+      rows.slice(0, line + 1).forEach((r, i) => {
+        let mx = W - 64;
+        for (const [str, c] of r) { const w = Math.min(str.trim().length * 1.6, W - 8 - mx); if (w > 0) { g.fillStyle = c; g.globalAlpha = 0.55; g.fillRect(mx, top + i * 6, w, 3); } mx += str.length * 1.6; }
+        g.globalAlpha = 1;
+      });
+
+      // status bar
+      g.fillStyle = status === "err" ? "#c72e2e" : "#007acc"; g.fillRect(0, H - SB, W, SB);
+      g.fillStyle = "#ffffff"; g.font = `400 14px ${UI}`;
+      g.fillText("⎇ main", 12, H - SB / 2 + 1);
+      g.fillText(status === "err" ? "⊗ 1  ⚠ 0" : "⊗ 0  ⚠ 0", 92, H - SB / 2 + 1);
+      g.textAlign = "right";
+      g.fillText(`${GREET}     Ln ${line + 1}, Col ${col + 1}     Spaces: 2     UTF-8     ${FILES[snip].endsWith("x") ? "TypeScript JSX" : "TypeScript"}`, W - 14, H - SB / 2 + 1);
+      g.textAlign = "left";
+
+      // a notification for builds and messages
+      if (status) {
+        const [col2, mark, text] = BANNER[status];
+        const nw = 430, nh = 62, nx = W - nw - 16, ny = H - SB - nh - 14;
+        g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(nx + 3, ny + 4, nw, nh);
+        g.fillStyle = "#252526"; g.fillRect(nx, ny, nw, nh);
+        g.strokeStyle = "#454545"; g.lineWidth = 1; g.strokeRect(nx + 0.5, ny + 0.5, nw - 1, nh - 1);
+        g.fillStyle = col2; g.font = `700 24px ${UI}`; g.fillText(mark, nx + 18, ny + nh / 2 + 1);
+        g.fillStyle = "#cccccc"; g.font = `400 18px ${UI}`; g.fillText(text, nx + 52, ny + nh / 2 + 1);
+      }
+      bigTex.needsUpdate = true;
+    }
+
+    // ---------------------------------------------------------------- Martha: her VRoid model, moved by motion capture
+    // models/martha-moves.json holds Mixamo clips (typing, sitting idle, sitting talking),
+    // already converted to her skeleton's bone names.
+    let vrm = null, mixer = null;
+    const acts = {};
+    const bone = n => vrm.humanoid.getNormalizedBoneNode(n);
+    const TONE = 0.5;                                     // how much to dim her materials for this room
+    const SEAT = new THREE.Vector3(-0.42, 1.24, -0.3);   // where her hips sit (tuned with the desk)
+    const SEAT_ROOT = new THREE.Vector3();
+    const WALK = { x: 0.75, z: 1.8, yaw: 0.05 };           // where her runway walk starts, in front of the desk
+    let intro = null;
+    const CAM_STANDING = 0.55;                           // how far the camera pulls back while she stands at her desk                                    // the entrance, while it plays
+
+    const vrmLoader = new GLTFLoader();
+    vrmLoader.register(p => new VRMLoaderPlugin(p));
+    const loaderEl = document.getElementById("loader");
+    const loaderText = loaderEl.querySelector("span");
+    const onProgress = e => {
+      if (!e.total) return;
+      const pc = Math.round(e.loaded / e.total * 100);
+      loaderEl.style.setProperty("--p", pc);
+      loaderText.textContent = `Martha is on her way… ${pc}%`;
+    };
+    Promise.all([vrmLoader.loadAsync("models/martha.vrm", onProgress), fetch("models/martha-moves.json").then(r => r.json())])
+      .then(([gltf, moves]) => {
+        vrm = gltf.userData.vrm;
+        VRMUtils.removeUnnecessaryVertices(gltf.scene);
+        VRMUtils.combineSkeletons(gltf.scene);
+        // her toon materials are made for a single soft light; our room is brighter, so tone them down to keep her true colours
+        vrm.scene.traverse(o => {
+          o.frustumCulled = false;
+          for (const m of [].concat(o.material || [])) {
+            if (m.isMToonMaterial) { m.color.multiplyScalar(TONE); m.shadeColorFactor.multiplyScalar(TONE); }
+          }
+        });
+        vrm.scene.updateMatrixWorld(true);
+        const hipsH = bone("hips").getWorldPosition(new THREE.Vector3()).y;
+
+        mixer = new THREE.AnimationMixer(vrm.scene);
+        for (const [k, m] of Object.entries(moves)) {
+          const tracks = [];
+          for (const tr of m.tracks) {
+            const node = bone(tr.b);
+            if (!node) continue;
+            tracks.push(tr.p === "q"
+              ? new THREE.QuaternionKeyframeTrack(node.name + ".quaternion", tr.t, tr.v)
+              : new THREE.VectorKeyframeTrack(node.name + ".position", tr.t,
+                  tr.v.map((v, i) => (k === "sit" || k === "stand") && i % 3 !== 1 ? (i % 3 === 2 ? 0.03 : 0) * hipsH : v * hipsH)));
+          }
+          acts[k] = mixer.clipAction(new THREE.AnimationClip(k, m.d, tracks));
+        }
+        for (const a of Object.values(acts)) a.play();
+        for (const k of ["walk", "sit", "stand"]) { acts[k].setLoop(THREE.LoopOnce, 1); acts[k].clampWhenFinished = true; }
+        snapTo("type");
+
+        vrm.scene.scale.setScalar(BODY_SCALE);
+        vrm.scene.rotation.y = BODY_YAW;
+        set.add(vrm.scene);
+        // sit her on the chair: put her hips (as the typing clip has them) on the seat
+        mixer.update(0); vrm.update(0); set.updateMatrixWorld(true);
+        const hips = set.worldToLocal(bone("hips").getWorldPosition(new THREE.Vector3()));
+        SEAT_ROOT.copy(SEAT).sub(hips);
+        vrm.scene.position.copy(SEAT_ROOT);
+        // the entrance plays once per visit (refreshing goes straight to her desk); ?entrance replays it
+        let seen = false;
+        try { seen = sessionStorage.getItem("martha-entrance") === "1"; sessionStorage.setItem("martha-entrance", "1"); } catch (e) {}
+        if (!calm && (!seen || params.has("entrance"))) {   // the entrance: a runway walk in front of her desk
+          intro = { start: clock.elapsedTime, cut: 0 };
+          camK = 0; placeCamera();
+          snapTo("walk");
+          vrm.scene.position.set(WALK.x, 0, WALK.z);
+          vrm.scene.rotation.y = WALK.yaw;
+          mixer.update(0);
+        }
+        vrm.lookAt.target = lookTarget;
+        // The physics library moves her collision shapes with her scale but doesn't grow them, so at
+        // 2.25x they were less than half size and her hair slipped through her shoulders. Grow them.
+        const shapes = new Set();
+        for (const g of vrm.springBoneManager.colliderGroups) for (const c of g.colliders) shapes.add(c.shape);
+        for (const sh of shapes) if (typeof sh.radius === "number") sh.radius *= BODY_SCALE;
+        for (const j of vrm.springBoneManager.joints) {
+          j.settings.hitRadius *= BODY_SCALE;
+          if (/Skirt/.test(j.bone.name)) { skirtJoints.push(j); j.userData = { flowy: { ...j.settings } }; }
+        }
+        skirtCalm(!intro);
+        vrm.scene.traverse(o => { if (o.morphTargetDictionary && "Fcl_MTH_Joy" in o.morphTargetDictionary) faceMeshes.push(o); });
+        stage.classList.add("ready");
+      })
+      .catch(err => {
+        console.error("Martha's model did not load", err);
+        loaderText.textContent = "Martha couldn't make it this time. Refresh to try again ♡";
+      });
+
+    // her skirt and blazer tails: free and flowy on the runway; when she sits, more drag, stiffness
+    // and a little gravity so they drape and settle like fabric instead of swinging over the desk
+    const skirtJoints = [];
+    function skirtCalm(on) {
+      for (const j of skirtJoints) Object.assign(j.settings, on ? { stiffness: 1.4, dragForce: 0.75, gravityPower: 0.35 } : j.userData.flowy);
+    }
+
+    // set one of her face shapes directly (VRoid names them Fcl_...)
+    const faceMeshes = [];
+    function face(shape, v) {
+      for (const m of faceMeshes) { const i = m.morphTargetDictionary[shape]; if (i !== undefined) m.morphTargetInfluences[i] = v; }
+    }
+
+    // her body blends between clips: every clip keeps playing and only the weights move,
+    // always adding up to one, so a change of mind halfway through a blend never snaps
+    let want = "type";
+    const wts = {};
+    function to(name) { want = name; }
+    function snapTo(name) { want = name; for (const k in acts) wts[k] = k === name ? 1 : 0; blendClips(0); }
+    function blendClips(dt) {
+      let sum = 0;
+      for (const k in acts) {
+        if (k === want && k === "talk" && wts[k] < 0.01) acts[k].time = rand() * acts[k].getClip().duration;
+        wts[k] = damp(wts[k] || 0, k === want ? 1 : 0, 3.2, dt);
+        sum += wts[k];
+      }
+      for (const k in acts) acts[k].setEffectiveWeight(wts[k] / sum);
+    }
+    // ---------------------------------------------------------------- smooth posing helpers
+    const _a = new THREE.Vector3(), _d = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion();
+    // rotate a bone by a world-space rotation
+    function turnWorld(node, q) {
+      node.getWorldQuaternion(_wq); node.parent.getWorldQuaternion(_pq);
+      node.quaternion.copy(_pq.invert().multiply(_q.copy(q).multiply(_wq)));
+      node.updateMatrixWorld(true);
+    }
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const damp = (cur, target, k, dt) => cur + (target - cur) * (1 - Math.exp(-k * dt));
+    const lookTarget = new THREE.Object3D(); scene.add(lookTarget);
+
+    // ---------------------------------------------------------------- moves
+    //   stare: she stops, looks at you and blinks slowly   think: sits back and reads the big screen
+    //   oops:  a failing build, a little head shake          yay:   the build passed, a happy nod at you
+    //   break: she stands up for a moment, smiles at you, and sits back down
+    const DUR = { stare: 4.8, think: 4.2, oops: 3.2, yay: 2.6, break: 5.4 };
+    let action = null, lastAction = "";
+    function play(name, now) {
+      if (!vrm || intro || (action && action.name !== "yay")) return;
+      action = { name, start: now }; lastAction = name;
+      if (name === "break") { DUR.break = acts.stand.getClip().duration + 0.6 + acts.sit.getClip().duration + 0.3; acts.stand.reset().play(); }
+      if (name === "oops") { status = "err"; statusUntil = now + 2.4; }
+    }
+    function playRandom(now) {
+      const pool = ["stare", "think", "oops", "break"].filter(n => n !== lastAction);
+      play(pool[(rand() * pool.length) | 0], now);
+      for (let i = 0; i < 3; i++) setTimeout(spawnNote, i * 110);
+    }
+
+    // cursor
+    let lookX = 0, lookY = 0, tLookX = 0, tLookY = 0;
+    addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const r = canvas.getBoundingClientRect();
+      tLookX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)));
+      tLookY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height * 0.3)) / (innerHeight / 2)));
+    });
+    document.addEventListener("pointerleave", () => { tLookX = tLookY = 0; });
+
+    // "Say hello": she looks up and smiles; clicking it pops a message onto her screen
+    const email = document.querySelector(".email");
+    let helloOn = false;
+    const helloIn = () => { if (!helloOn) { helloOn = true; spawnNote(); setTimeout(spawnNote, 150); } };
+    const helloOut = () => { helloOn = false; };
+    email.addEventListener("pointerenter", helloIn);
+    email.addEventListener("pointerleave", helloOut);
+    email.addEventListener("focus", helloIn);
+    email.addEventListener("blur", helloOut);
+    email.addEventListener("click", () => {
+      status = "mail"; statusUntil = clock.elapsedTime + 3.4;
+      for (let i = 0; i < 5; i++) setTimeout(spawnNote, i * 90);
+    });
+
+    // ---------------------------------------------------------------- sound: soft key clicks and a lo-fi loop (off until asked)
+    const soundBtn = document.getElementById("sound");
+    const BPM = 84, BEAT = 60 / BPM;
+    let actx = null, master = null, noise = null, soundOn = false, musicStart = 0, nextBar = 0, barN = 0, sched = 0;
+    const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+    const CHORDS = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];   // Fmaj7 Em7 Dm7 Cmaj7
+    function env(node, t, peak, attack, decay) {
+      node.gain.setValueAtTime(0.0001, t);
+      node.gain.exponentialRampToValueAtTime(peak, t + attack);
+      node.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    }
+    function noiseHit(t, type, freq, q, peak, decay) {
+      const src = actx.createBufferSource(); src.buffer = noise;
+      const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = actx.createGain(); env(g, t, peak, 0.002, decay);
+      src.connect(f).connect(g).connect(master);
+      src.start(t, Math.random() * 1.5, decay + 0.05);
+    }
+    function keys(t, f, peak, dur) {
+      for (const [type, mul, amt] of [["sine", 1, 1], ["triangle", 2, 0.18]]) {
+        const o = actx.createOscillator(); o.type = type; o.frequency.value = f * mul; o.detune.value = (Math.random() - 0.5) * 10;
+        const g = actx.createGain(); env(g, t, peak * amt, 0.015, dur);
+        o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.1);
+      }
+    }
+    function kick(t) {
+      const o = actx.createOscillator(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+      const g = actx.createGain(); env(g, t, 0.45, 0.004, 0.3);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.4);
+    }
+    function scheduleBar(t0, n) {
+      const ch = CHORDS[n % 4];
+      ch.forEach((m, i) => { keys(t0 + i * 0.014, midi(m), 0.09, BEAT * 3.6); keys(t0 + BEAT * 2.5 + i * 0.014, midi(m + 12), 0.03, BEAT * 1.3); });
+      keys(t0, midi(ch[0] - 12), 0.11, BEAT * 1.8); keys(t0 + BEAT * 2, midi(ch[0] - 12), 0.08, BEAT * 1.6);
+      kick(t0); kick(t0 + BEAT * 2.5);
+      noiseHit(t0 + BEAT, "bandpass", 1800, 0.8, 0.09, 0.14); noiseHit(t0 + BEAT * 3, "bandpass", 1800, 0.8, 0.09, 0.14);
+      for (let k = 0; k < 8; k++) noiseHit(t0 + BEAT * (Math.floor(k / 2) + (k % 2 ? 0.58 : 0)), "highpass", 7500, 0.7, k % 2 ? 0.006 : 0.011, 0.03);
+    }
+    function scheduler() {
+      while (nextBar < actx.currentTime + 0.35) { scheduleBar(nextBar, barN++); nextBar += BEAT * 4; }
+    }
+    function startAudio() {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      master = actx.createGain(); master.gain.value = 0.0001;
+      const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
+      master.connect(lp).connect(actx.destination);
+      noise = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // vinyl crackle
+      const crackle = actx.createBuffer(1, actx.sampleRate * 3, actx.sampleRate), cd = crackle.getChannelData(0);
+      for (let i = 0; i < cd.length; i++) cd[i] = Math.random() < 0.00025 ? (Math.random() * 2 - 1) * 0.5 : 0;
+      const cs = actx.createBufferSource(); cs.buffer = crackle; cs.loop = true;
+      const cg = actx.createGain(); cg.gain.value = 0.2; cs.connect(cg).connect(master); cs.start();
+      musicStart = nextBar = actx.currentTime + 0.15;
+    }
+    function setSound(on) {
+      soundOn = on;
+      soundBtn.setAttribute("aria-pressed", on);
+      soundBtn.setAttribute("aria-label", on ? "Turn sound off" : "Turn sound on");
+      if (on) {
+        if (!actx) startAudio();
+        actx.resume();
+        clearInterval(sched); sched = setInterval(scheduler, 90); scheduler();
+        master.gain.cancelScheduledValues(actx.currentTime);
+        master.gain.setTargetAtTime(0.85, actx.currentTime, 0.4);
+      } else if (actx) {
+        master.gain.cancelScheduledValues(actx.currentTime);
+        master.gain.setTargetAtTime(0.0001, actx.currentTime, 0.15);
+        setTimeout(() => { if (!soundOn) { clearInterval(sched); actx.suspend(); } }, 700);
+      }
+    }
+    soundBtn.addEventListener("click", () => setSound(!soundOn));
+    function keyClick() {
+      if (!soundOn || Math.random() < 0.15) return;
+      const t = actx.currentTime;
+      noiseHit(t, "bandpass", 3200 + Math.random() * 1800, 2, 0.11, 0.028);
+      const o = actx.createOscillator(); o.frequency.value = 170 + Math.random() * 40;
+      const g = actx.createGain(); env(g, t, 0.05, 0.002, 0.03);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.06);
+    }
+    const beatNow = t => soundOn && actx ? (actx.currentTime - musicStart) / BEAT : t / BEAT;
+
+    // drag turns the whole set a little; tap for a move
+    let dragging = false, lastX = 0, moved = 0, userRy = 0, velRy = 0, lastTouch = -10;
+    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; moved = 0; velRy = 0; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx);
+      userRy = Math.max(-0.5, Math.min(0.5, userRy + dx * 0.008)); velRy = dx * 0.008;
+    });
+    canvas.addEventListener("pointerup", () => {
+      if (!dragging) return;
+      dragging = false; lastTouch = clock.elapsedTime;
+      if (moved < 6) playRandom(clock.elapsedTime);
+    });
+    canvas.addEventListener("pointercancel", () => { dragging = false; });
+    canvas.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playRandom(clock.elapsedTime); } });
+
+    const clock = new THREE.Clock();
+    let nextBlink = 2, blinkT = -1, noteTimer = 0, nextIdle = 9, idleTurn = 0;
+    let lastScreen = "", camK = 1;
+    let lookW = 0, smileS = 0, sadS = 0, surpS = 0, swayW = 0, lastChar = 0, glanceUntil = 0, mouth = 0;
+    const tgt = new THREE.Vector3(), hp = new THREE.Vector3(), lookDir = new THREE.Vector3(0, 0, 1), qL = new THREE.Quaternion(), qI = new THREE.Quaternion(), eL = new THREE.Euler(0, 0, 0, "YXZ");
+    const LAPTOP = new THREE.Vector3(), BIG = new THREE.Vector3(), FWD = new THREE.Vector3(0, 0, 1);
+
+    function animate() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+      requestAnimationFrame(animate);
+      if (!vrm) return;
+      lookX = damp(lookX, tLookX, 3, dt); lookY = damp(lookY, tLookY, 3, dt);
+
+      // ---- the entrance: she walks the runway so you can see her outfit, then we cut to her desk and she sits down ----
+      if (intro) {
+        const it = t - intro.start, END = acts.walk.getClip().duration - 0.35, SIT = acts.sit.getClip().duration;
+        let fade = 1;
+        if (!intro.cut) {
+          if (it > END - 0.45) canvas.style.transition = "none";
+          fade = 1 - smooth(END - 0.3, END, it);       // a quick dip as she walks away...
+          if (it >= END) {                              // ...then the desk, where she's about to sit
+            intro.cut = it;
+            vrm.scene.position.copy(SEAT_ROOT); vrm.scene.rotation.y = BODY_YAW;
+            acts.sit.reset().play(); snapTo("sit"); acts.walk.stop(); skirtCalm(true);
+            camK = CAM_STANDING; placeCamera();
+            if (vrm.springBoneManager && vrm.springBoneManager.reset) vrm.springBoneManager.reset();
+          }
+        } else {
+          const ct = it - intro.cut;
+          fade = smooth(0, 0.35, ct);
+          camK = CAM_STANDING + (1 - CAM_STANDING) * smooth(0.3, SIT + 0.3, ct);   // ease in as she sits
+          placeCamera();
+          if (ct > SIT - 0.45) to("type");
+          if (ct > SIT + 0.8) intro = null;
+        }
+        canvas.style.opacity = intro ? fade : "";
+        if (!intro) canvas.style.transition = "";
+      }
+      shadow.visible = !!intro && !intro.cut;
+      if (shadow.visible) { bone("hips").getWorldPosition(_a); shadow.position.set(_a.x, 0.005, _a.z); shadow.scale.setScalar(0.55); }
+
+      // ---- what is she doing right now? ----
+      let p = 0, w = 0, name = "type";
+      if (action) {
+        p = (t - action.start) / DUR[action.name];
+        if (p >= 1) action = null;
+        else { name = action.name; w = smooth(0, 0.18, p) * (1 - smooth(0.82, 1, p)); }
+      }
+      if (!calm && !action && t > nextIdle) {
+        play(["stare", "think", "break"][idleTurn++ % 3], t);
+        nextIdle = t + 13 + rand() * 7;
+      }
+
+      // ---- typing drives the code on the big screen ----
+      const typing = !intro && (!action || name === "yay") && !helloOn;
+      if (status && t > statusUntil) { status = null; if (typed >= snipLen(SNIPPETS[snip])) { snip = (snip + 1) % SNIPPETS.length; typed = 0; } }
+      if (typing && !status && !calm) {
+        typed += dt * 16;
+        if (typed >= snipLen(SNIPPETS[snip])) { status = "ok"; statusUntil = t + 2.6; glanceUntil = t + 2.2; play("yay", t); growLeaf(); }
+      }
+      if (calm) typed = snipLen(SNIPPETS[snip]);
+      typed = Math.floor(typed * 100) / 100;
+      if (Math.floor(typed) > lastChar && typing) keyClick();
+      lastChar = Math.floor(typed);
+
+      // ---- she grooves to her headphones while she types ----
+      swayW = damp(swayW, typing && !calm ? 1 : 0, 3, dt);
+      const beat = beatNow(t);
+      const swayRoll = swayW * 0.045 * Math.sin(beat * Math.PI);
+      const nod = swayW * 0.03 * (0.5 + 0.5 * Math.cos(beat * TAU));
+      const screenKey = snip + "|" + Math.floor(typed) + "|" + status + "|" + (Math.floor(t * 2.4) % 2);
+      if (screenKey !== lastScreen) { lastScreen = screenKey; drawBig(t); }
+      glow.intensity = 2.0 + (typing ? 0.25 * Math.sin(t * 9) : 0);
+
+      // ---- the set turns a little with drags, and settles back ----
+      if (!dragging) {
+        userRy += velRy; velRy *= 0.9;
+        userRy = Math.max(-0.5, Math.min(0.5, userRy));
+        if (t - lastTouch > 1.5) userRy *= 0.95;
+      }
+      set.rotation.y = userRy;
+
+      // ---- her body: typing, sitting back, or chatting with you while you hover "Say hello" ----
+      // when she stands up, the camera steps back a little so her head stays in view
+      if (!intro) { camK = damp(camK, name === "break" && t - action.start < DUR.break - 1.6 ? CAM_STANDING : 1, 2.2, dt); placeCamera(); }
+      if (!intro && name === "break") {
+        const bt = t - action.start, STAND = acts.stand.getClip().duration;
+        if (bt < STAND + 0.6) to("stand");
+        else if (!action.sat) { action.sat = true; acts.sit.reset().play(); snapTo("sit"); }
+        else if (bt > STAND + 0.6 + acts.sit.getClip().duration - 0.45) to("type");
+      } else if (!intro) to(helloOn ? "talk" : name === "type" || name === "yay" ? "type" : "idle");
+      blendClips(dt);
+      mixer.update(calm ? 0 : dt);
+      bone("spine").rotateZ(swayW * 0.03 * Math.sin(beat * Math.PI));
+
+      // ---- where she looks ----
+      set.localToWorld(LAPTOP.set(-0.32, 1.75, 0.75));
+      big.localToWorld(BIG.set(-0.2, 0.1, 0));
+      const atYou = !!intro || helloOn || name === "stare" || name === "yay" || name === "break";
+      if (atYou) tgt.copy(camera.position);
+      else if (t < glanceUntil || name === "oops" || name === "think") tgt.copy(BIG);
+      else tgt.copy(LAPTOP).add(V(lookX * 0.6, -lookY * 0.3, 0));
+      lookTarget.position.copy(tgt);                 // her eyes follow this
+      // while typing the clip mostly leads her head; otherwise she turns to look
+      lookW = damp(lookW, calm || intro ? 0 : atYou || name !== "type" ? 1 : 0.5, 3, dt);
+      const hb = bone("head");
+      hb.getWorldPosition(hp);
+      lookDir.lerp(_d.subVectors(tgt, hp).normalize(), 1 - Math.exp(-4 * dt)).normalize();
+      for (const [node, share] of [[bone("neck"), 0.4], [hb, 1]]) {
+        node.getWorldQuaternion(_wq);
+        _f.copy(FWD).applyQuaternion(_wq);
+        qL.setFromUnitVectors(_f, lookDir);
+        const ang = 2 * Math.acos(Math.min(1, Math.abs(qL.w)));
+        turnWorld(node, qI.identity().rotateTowards(qL, Math.min(ang * share * 0.85, share < 1 ? 0.35 : 0.55) * lookW));
+      }
+      // nods, tilts and shakes on top
+      const shake = name === "oops" ? 0.28 * Math.sin((t - action.start) * 13) * w : 0;
+      const yayNod = name === "yay" ? 0.16 * Math.sin((t - action.start) * 9) * w : 0;
+      const tilt = intro ? 0 : name === "stare" ? 0.12 * smooth(0.2, 0.4, p) * w : atYou ? 0.08 : 0;
+      hb.quaternion.multiply(qL.setFromEuler(eL.set(nod + yayNod, shake, tilt + swayRoll)));
+
+      // ---- her face ----
+      if (t > nextBlink) { blinkT = 0; nextBlink = t + 2.5 + rand() * 3; }
+      let blink = 0;
+      if (blinkT >= 0) { blinkT += dt; blink = Math.sin(Math.min(1, blinkT / 0.16) * Math.PI); if (blinkT > 0.16) blinkT = -1; }
+      if (name === "stare") for (const b of [0.38, 0.6]) { const q = (p - b) / 0.1; if (q > 0 && q < 1) blink = Math.max(blink, Math.sin(q * Math.PI)); }
+      smileS = damp(smileS, intro ? 0.6 : helloOn ? 1 : name === "yay" ? 0.85 : name === "stare" || name === "break" ? 0.45 * w : 0.12, 6, dt);
+      sadS = damp(sadS, name === "oops" ? 0.55 * w : 0, 6, dt);
+      surpS = damp(surpS, name === "oops" ? 0.35 * (1 - smooth(0.1, 0.35, p)) : 0, 8, dt);
+      // a chatty mouth while she talks to you
+      mouth = damp(mouth, helloOn && !calm ? Math.max(0, Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) * 0.3 : 0, 18, dt);
+      const ex = vrm.expressionManager;
+      ex.setValue("surprised", surpS);
+      ex.setValue("blink", blink);
+      ex.setValue("aa", mouth);
+      const steps = dt > 0.024 ? 2 : 1;
+      for (let i = 0; i < steps; i++) vrm.update(calm ? 0 : dt / steps);
+      // her smile and pout, built from the face shapes so her eyes stay open and on you
+      face("Fcl_MTH_Joy", smileS * (1 - mouth));
+      face("Fcl_BRW_Joy", smileS * 0.7);
+      face("Fcl_EYE_Joy", smileS * 0.22 * (1 - blink));
+      face("Fcl_MTH_Sorrow", sadS);
+      face("Fcl_BRW_Sorrow", sadS);
+
+      // ---- the speaker thumps along when the music is on ----
+      const thump = soundOn ? Math.pow(Math.max(0, Math.cos(beat * TAU)), 6) : 0;
+      woofer.scale.setScalar(1 + 0.07 * thump);
+      speakerLed.material.color.set(soundOn ? 0xf78fb3 : 0x4a4152);
+
+      // ---- floating notes, code symbols and hearts ----
+      if (!calm) { noteTimer += dt; if (noteTimer > 1.4) { noteTimer = 0; spawnNote(); } }
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i]; n.age += dt;
+        const q = n.age / n.life;
+        n.sp.position.y += dt * 0.4;
+        n.sp.position.x += dt * 0.15 * n.s + Math.sin(n.age * 3 + n.wob) * 0.003;
+        n.sp.scale.setScalar(0.22 * Math.min(1, q * 5));
+        n.sp.material.opacity = q < 0.2 ? q / 0.2 : 1 - smooth(0.6, 1, q);
+        if (q >= 1) { scene.remove(n.sp); n.sp.material.dispose(); notes.splice(i, 1); }
+      }
+
+      // ---- steam, fairy lights, the growing plant ----
+      for (const st of steam) {
+        const q = ((t * 0.32 + st.off) % 1);
+        st.sp.position.set(Math.sin(t * 1.3 + st.off * 9) * 0.04 * q, 0.16 + q * 0.42, 0);
+        st.sp.scale.setScalar(0.08 + q * 0.16);
+        st.sp.material.opacity = 0.5 * Math.sin(q * Math.PI);
+      }
+      for (const f of fairy) f.m.color.copy(f.base).multiplyScalar(0.55 + 0.45 * (calm ? 1 : 0.5 + 0.5 * Math.sin(t * f.sp + f.ph)));
+      if (lampLight) lampLight.intensity = 3.2 + 0.08 * Math.sin(t * 7);
+      for (let i = growing.length - 1; i >= 0; i--) {
+        const g = growing[i];
+        g.userData.grow = Math.min(1, g.userData.grow + dt * 0.7);
+        g.scale.copy(g.userData.full).multiplyScalar(Math.max(0.001, smooth(0, 1, g.userData.grow) * (1 + 0.25 * Math.sin(g.userData.grow * Math.PI))));
+        if (g.userData.grow >= 1) growing.splice(i, 1);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // ---------------------------------------------------------------- framing
+    function fit() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const H = 2.35, W = 3.7;                      // the desk, Martha and the big screen
+      const d = Math.max(H / 2 / tan, W / 2 / (tan * camera.aspect));
+      // keep the bottom of the frame just below the desk top, whatever the screen shape
+      const cy = Math.min(1.22 + d * tan, 2.95);
+      camDesk.p.set(0.35, cy + 0.35, d); camDesk.at.set(0.35, cy, 0);
+      // the entrance shows all of her, head to toe, in front of the desk
+      const HW = 4.5, WW = 3.9, mid = WALK.z + 1;
+      const dw = Math.max(HW / 2 / tan, WW / 2 / (tan * camera.aspect));
+      camWide.p.set(0.15, 2.15, mid + dw); camWide.at.set(0.15, 1.9, mid);
+      camera.updateProjectionMatrix();
+      placeCamera();
+    }
+    const camDesk = { p: new THREE.Vector3(), at: new THREE.Vector3() }, camWide = { p: new THREE.Vector3(), at: new THREE.Vector3() }, camAt = new THREE.Vector3();
+    // Dragging turns the desk, which swings its ends (the lamp, the plant, the speaker) toward the
+    // camera. Before each frame, check the corners of everything on the desk and step the camera
+    // back just enough to keep them all in frame; it eases back in once the desk settles.
+    let pull = 0;
+    const _box = new THREE.Box3(), _pt = new THREE.Vector3(), _fwd = new THREE.Vector3();
+    function neededPull() {
+      set.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanX = tanY * camera.aspect, M = 0.94;
+      let need = 0;
+      for (const o of set.children) {
+        if (o.isLight || (vrm && o === vrm.scene)) continue;
+        _box.setFromObject(o);
+        if (_box.isEmpty()) continue;
+        for (let i = 0; i < 8; i++) {
+          _pt.set(i & 1 ? _box.max.x : _box.min.x, i & 2 ? _box.max.y : _box.min.y, i & 4 ? _box.max.z : _box.min.z).applyMatrix4(camera.matrixWorldInverse);
+          if (_pt.y < _pt.z * tanY) continue;                                          // below the frame: the desk front is cropped on purpose
+          need = Math.max(need, Math.abs(_pt.x) / (M * tanX) + _pt.z);                 // the sides
+          if (_pt.y > 0) need = Math.max(need, _pt.y / (M * tanY) + _pt.z);            // the top (the bottom crops under the desk on purpose)
+        }
+      }
+      return need;
+    }
+    function placeCamera() {
+      const k = smooth(0, 1, camK);
+      camera.position.lerpVectors(camWide.p, camDesk.p, k);
+      camera.lookAt(camAt.lerpVectors(camWide.at, camDesk.at, k));
+      // only while she's at the desk; the entrance has its own wide shot
+      const need = k > 0.5 ? neededPull() : 0;
+      pull = need > pull ? need : pull + (need - pull) * 0.06;
+      if (pull > 0.001) camera.position.addScaledVector(camera.getWorldDirection(_fwd), -pull);
+    }
+    new ResizeObserver(fit).observe(stage);
+    fit();
+    animate();
+    }
+  </script>
 </body>
 </html>
-
