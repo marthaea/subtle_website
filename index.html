@@ -462,6 +462,204 @@
     }
     for (let i = 0; i < 12; i++) growLeaf(true);
 
+    // ---------------------------------------------------------------- a window with the real sky outside
+    // A white sash window set into the back wall. The sky follows her clock: dawn, a bright
+    // morning, a blue afternoon, a golden hour, then a moonlit night with stars and city lights.
+    // The view outside shifts a little as the desk is dragged, the way a real window does.
+    const WIN = { x: -1.12, y: 2.66, z: -1.32, w: 0.9, h: 1.1 };
+    const clockHour = hourParam !== null && hourParam !== "" && !isNaN(+hourParam) ? HOUR + 0.5 : new Date().getHours() + new Date().getMinutes() / 60;
+    const SKY = clockHour >= 5 && clockHour < 7 ? "dawn" : clockHour >= 7 && clockHour < 12 ? "morning"
+              : clockHour >= 12 && clockHour < 16 ? "afternoon" : clockHour >= 16 && clockHour < 18 ? "golden" : "night";
+
+    // the sky is painted wider than the window so it can slide for the parallax
+    const SKY_W = 520, SKY_H = 480, SKY_VIEW = (SKY_H * WIN.w / WIN.h) / SKY_W;
+    const skyCanvas = document.createElement("canvas"); skyCanvas.width = SKY_W; skyCanvas.height = SKY_H;
+    const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+    skyTex.repeat.x = SKY_VIEW; skyTex.offset.x = (1 - SKY_VIEW) / 2;
+    {
+      const win = group(set, WIN.x, WIN.y, WIN.z);
+      const white = mat(0xf6f0f2, 0.45), lining = mat(0xe9e0e5, 0.7), REVEAL = 0.16;
+      const W2 = WIN.w / 2, H2 = WIN.h / 2;
+      // the view, set back inside the wall
+      add(win, new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.MeshBasicMaterial({ map: skyTex, toneMapped: false }), 0, 0, -REVEAL);
+      // the wall's thickness around the opening
+      add(win, new THREE.BoxGeometry(WIN.w, 0.01, REVEAL), lining, 0, H2, -REVEAL / 2);
+      add(win, new THREE.BoxGeometry(WIN.w, 0.01, REVEAL), lining, 0, -H2, -REVEAL / 2);
+      add(win, new THREE.BoxGeometry(0.01, WIN.h, REVEAL), lining, -W2, 0, -REVEAL / 2);
+      add(win, new THREE.BoxGeometry(0.01, WIN.h, REVEAL), lining, W2, 0, -REVEAL / 2);
+      // the casing: a flat board with a raised bead
+      const C1 = 0.075, C2 = 0.022;
+      for (const [w, h, x, y] of [[WIN.w + 2 * C1, C1, 0, H2 + C1 / 2], [C1, WIN.h, -W2 - C1 / 2, 0], [C1, WIN.h, W2 + C1 / 2, 0]]) {
+        add(win, new THREE.BoxGeometry(w, h, 0.03), white, x, y, 0.005);
+        add(win, new THREE.BoxGeometry(w > h ? w - 0.04 : C2, w > h ? C2 : h, 0.018), white, x + (w > h ? 0 : x < 0 ? -0.02 : 0.02), y + (w > h ? 0.02 : 0), 0.026);
+      }
+      // two sashes: the upper one set back, the lower one in front, meeting in the middle
+      const S = 0.04, MID = 0.06;
+      function sash(y0, y1, z) {
+        const h = y1 - y0, cy = (y0 + y1) / 2;
+        add(win, new THREE.BoxGeometry(WIN.w, S, 0.035), white, 0, y1 - S / 2, z);
+        add(win, new THREE.BoxGeometry(WIN.w, S, 0.035), white, 0, y0 + S / 2, z);
+        add(win, new THREE.BoxGeometry(S, h, 0.035), white, -W2 + S / 2, cy, z);
+        add(win, new THREE.BoxGeometry(S, h, 0.035), white, W2 - S / 2, cy, z);
+        add(win, new THREE.BoxGeometry(0.018, h - 2 * S, 0.022), white, 0, cy, z);                        // the glazing bar
+        const glass = add(win, new THREE.PlaneGeometry(WIN.w - 2 * S, h - 2 * S), glassMat, 0, cy, z - 0.004);
+        glass.renderOrder = 2;
+      }
+      // a soft diagonal sheen on the glass
+      const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+      const gg = gc.getContext("2d"), sheen = gg.createLinearGradient(0, 128, 128, 0);
+      sheen.addColorStop(0, "rgba(255,255,255,0)"); sheen.addColorStop(0.42, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.5, "rgba(255,255,255,.55)"); sheen.addColorStop(0.56, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.66, "rgba(255,255,255,.25)"); sheen.addColorStop(0.7, "rgba(255,255,255,0)");
+      gg.fillStyle = sheen; gg.fillRect(0, 0, 128, 128);
+      const glassMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: SKY === "night" ? 0.12 : 0.3, depthWrite: false, blending: THREE.AdditiveBlending });
+      sash(-MID / 2 + 0.01, H2, -0.075);
+      sash(-H2, MID / 2, -0.035);
+      // the sill, with a rounded nose, and the apron under it
+      add(win, new THREE.BoxGeometry(WIN.w + 0.26, 0.035, REVEAL + 0.12), white, 0, -H2 - 0.018, -REVEAL / 2 + 0.06);
+      add(win, new THREE.CylinderGeometry(0.0175, 0.0175, WIN.w + 0.26, 10), white, 0, -H2 - 0.018, 0.12).rotation.z = Math.PI / 2;
+      add(win, new THREE.BoxGeometry(WIN.w + 0.1, 0.07, 0.025), white, 0, -H2 - 0.075, 0.005);
+      // a little succulent on the sill
+      const pot = group(win, 0.24, -H2, 0.03);
+      add(pot, new THREE.CylinderGeometry(0.045, 0.035, 0.07, 18), mat(0xfaf7f5, 0.4), 0, 0.035, 0);
+      add(pot, new THREE.CylinderGeometry(0.041, 0.041, 0.005, 16), mat(0x4a3428, 0.9), 0, 0.068, 0);
+      const succ = mat(0x7fa98a, 0.6);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, r = i < 3 ? 0.008 : 0.022;
+        const lf = add(pot, new THREE.SphereGeometry(0.016, 10, 6), succ, Math.cos(a) * r, 0.08 + (i < 3 ? 0.012 : 0), Math.sin(a) * r);
+        lf.scale.set(0.7, 0.55, 1.25); lf.rotation.y = -a; lf.rotation.x = i < 3 ? -0.3 : -0.9;
+      }
+      // a full sheer curtain on a rod, gathered beside the window with a tie-back
+      const rodY = H2 + 0.16, rodL = WIN.w + 0.62;
+      const rodMat = mat(0xd8c6ce, 0.35);
+      add(win, new THREE.CylinderGeometry(0.011, 0.011, rodL, 10), rodMat, -0.06, rodY, 0.1).rotation.z = Math.PI / 2;
+      for (const s of [-1, 1]) add(win, new THREE.SphereGeometry(0.022, 14, 10), rodMat, -0.06 + s * rodL / 2, rodY, 0.1);
+      const CL = WIN.h + 0.42, cg = new THREE.PlaneGeometry(0.3, CL, 30, 24), cp = cg.attributes.position;
+      for (let i = 0; i < cp.count; i++) {
+        const x = cp.getX(i), y = cp.getY(i), v = 0.5 - y / CL;                  // v: 0 at the rod, 1 at the hem
+        const tie = Math.exp(-((v - 0.62) ** 2) / 0.006);                         // pinched in at the tie-back
+        const flare = v > 0.62 ? (v - 0.62) * 0.9 : 0;
+        const nx = x * (1 - 0.55 * tie) * (1 + flare) - 0.03 * tie;
+        const fold = Math.sin(x * 58 + v * 1.5) * 0.022 + Math.sin(x * 23 + 1.3) * 0.012;
+        cp.setXYZ(i, nx, y, fold * (1 - 0.6 * tie));
+      }
+      cg.computeVertexNormals();
+      add(win, cg, new THREE.MeshStandardMaterial({ color: 0xf6bcd0, roughness: 0.95, transparent: true, opacity: 0.88, side: THREE.DoubleSide }),
+          -W2 - 0.17, rodY - CL / 2, 0.11);
+      for (let i = 0; i < 6; i++) add(win, new THREE.TorusGeometry(0.018, 0.003, 6, 14), rodMat, -W2 - 0.3 + i * 0.05, rodY, 0.1);
+      add(win, new THREE.TorusGeometry(0.06, 0.008, 6, 20), mat(0xe58fae, 0.7), -W2 - 0.19, rodY - CL * 0.62, 0.12).scale.set(1, 0.35, 1);
+    }
+    // daylight falls into the room from the window, coloured by the time of day
+    const windowLight = new THREE.PointLight(
+      { dawn: 0xffc4b0, morning: 0xeaf4ff, afternoon: 0xfff4e0, golden: 0xffb27a, night: 0x8fa0ff }[SKY],
+      { dawn: 1.4, morning: 1.8, afternoon: 1.8, golden: 1.6, night: 0.5 }[SKY], 3.2, 1.6);
+    windowLight.position.set(WIN.x + 0.1, WIN.y, WIN.z + 0.45); set.add(windowLight);
+
+    const SKY_COLORS = {
+      dawn:      [[0, "#7f93cf"], [0.5, "#e9aac2"], [0.82, "#ffcfb0"], [1, "#ffe3c4"]],
+      morning:   [[0, "#5d9fe6"], [0.75, "#b9dcfb"], [1, "#e6f3ff"]],
+      afternoon: [[0, "#3a83d6"], [0.75, "#9fcdf6"], [1, "#d8ecfb"]],
+      golden:    [[0, "#5a6bbd"], [0.45, "#c98fc0"], [0.75, "#f7a8a0"], [1, "#ffcf92"]],
+      night:     [[0, "#070616"], [0.7, "#1d1840"], [1, "#352a5c"]]
+    }[SKY];
+    const skyNight = SKY === "night", skyWarm = SKY === "dawn" || SKY === "golden";
+    const skyRand = rng(7);
+    const HORIZON = SKY_H - 70;
+
+    // the parts that never move are painted once
+    const skyBase = document.createElement("canvas"); skyBase.width = SKY_W; skyBase.height = SKY_H;
+    const city = document.createElement("canvas"); city.width = SKY_W; city.height = SKY_H;
+    {
+      const g = skyBase.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 0, SKY_H);
+      for (const [o, c] of SKY_COLORS) grad.addColorStop(o, c);
+      g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
+      if (skyNight) {
+        // a faint band of the milky way, and a moon with its soft halo and shading
+        g.save(); g.translate(SKY_W / 2, SKY_H / 2); g.rotate(-0.5); g.filter = "blur(18px)";
+        g.fillStyle = "rgba(170,160,230,.10)"; g.fillRect(-SKY_W, -26, SKY_W * 2, 52); g.restore(); g.filter = "none";
+        const mx = 330, my = 110;
+        const halo = g.createRadialGradient(mx, my, 20, mx, my, 120);
+        halo.addColorStop(0, "rgba(255,240,215,.30)"); halo.addColorStop(1, "rgba(255,240,215,0)");
+        g.fillStyle = halo; g.fillRect(mx - 120, my - 120, 240, 240);
+        const moon = g.createRadialGradient(mx - 8, my - 8, 4, mx, my, 30);
+        moon.addColorStop(0, "#fffaf0"); moon.addColorStop(1, "#e9dcc4");
+        g.fillStyle = moon; g.beginPath(); g.arc(mx, my, 28, 0, TAU); g.fill();
+        g.fillStyle = "rgba(170,150,130,.22)";
+        for (const [dx, dy, r] of [[-9, -6, 6], [8, 6, 4], [3, -12, 3], [-4, 11, 5]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, TAU); g.fill(); }
+      } else {
+        // the sun follows the day: low in the east at dawn, high at noon, sinking at golden hour
+        const u = Math.min(1, Math.max(0, (clockHour - 5.5) / 13));
+        const sx = 60 + u * 400, sy = HORIZON - 10 - Math.sin(u * Math.PI) * 300;
+        for (const [r, a] of [[200, skyWarm ? 0.45 : 0.35], [90, 0.55], [40, 0.8]]) {
+          const glow = g.createRadialGradient(sx, sy, 0, sx, sy, r);
+          glow.addColorStop(0, skyWarm ? `rgba(255,205,150,${a})` : `rgba(255,252,230,${a})`); glow.addColorStop(1, "rgba(255,230,190,0)");
+          g.fillStyle = glow; g.fillRect(sx - r, sy - r, 2 * r, 2 * r);
+        }
+        g.fillStyle = skyWarm ? "#ffc27e" : "#fffbea"; g.beginPath(); g.arc(sx, sy, skyWarm ? 24 : 18, 0, TAU); g.fill();
+      }
+      // haze sitting on the horizon
+      const haze = g.createLinearGradient(0, HORIZON - 110, 0, SKY_H);
+      haze.addColorStop(0, "rgba(255,255,255,0)");
+      haze.addColorStop(1, skyNight ? "rgba(120,90,160,.35)" : skyWarm ? "rgba(255,214,190,.55)" : "rgba(255,255,255,.55)");
+      g.fillStyle = haze; g.fillRect(0, HORIZON - 110, SKY_W, SKY_H);
+
+      // the city: a pale far layer fading into the haze, then a darker near layer with rooftops
+      const c = city.getContext("2d");
+      const far = skyNight ? "#2a2148" : skyWarm ? "#b89bb8" : "#a9bcd6";
+      const near = skyNight ? "#120e24" : SKY === "golden" ? "#6f5679" : SKY === "dawn" ? "#7f7499" : "#7088ad";
+      for (let x = -6; x < SKY_W;) {
+        const w = 14 + skyRand() * 22, h = 50 + skyRand() * 70;
+        c.fillStyle = far; c.fillRect(x, SKY_H - h - 20, w, h + 20);
+        if (skyNight) for (let k = 0; k < 6; k++) if (skyRand() < 0.5) { c.fillStyle = "rgba(255,210,140,.45)"; c.fillRect(x + 3 + skyRand() * (w - 6), SKY_H - h - 10 + skyRand() * h, 2, 2); }
+        x += w + 1;
+      }
+      const lit = [];
+      for (let x = -10; x < SKY_W;) {
+        const w = 26 + skyRand() * 40, h = 40 + skyRand() * 95, top = SKY_H - h;
+        c.fillStyle = near; c.fillRect(x, top, w, h);
+        if (skyRand() < 0.35) c.fillRect(x + w * 0.3, top - 10, w * 0.25, 10);                           // a rooftop box
+        if (skyRand() < 0.3) c.fillRect(x + w * 0.7, top - 22, 2, 22);                                   // an antenna
+        // rows of windows: dim glass by day, a few lit at night
+        for (let wy = top + 8; wy < SKY_H - 8; wy += 11) for (let wx = x + 5; wx < x + w - 6; wx += 9) {
+          if (skyNight) { if (skyRand() < 0.38) lit.push([wx, wy]); }
+          else { c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(wx, wy, 4, 5); }
+        }
+        x += w + 3;
+      }
+      for (const [wx, wy] of lit) { c.fillStyle = skyRand() < 0.2 ? "#f7b3cb" : "#ffd892"; c.fillRect(wx, wy, 4, 5); }
+    }
+    // soft clouds, each painted once with its shaded underside, then drifted across
+    const clouds = skyNight ? [] : Array.from({ length: 4 }, (_, i) => {
+      const cv = document.createElement("canvas"); cv.width = 200; cv.height = 110;
+      const g = cv.getContext("2d"); g.filter = "blur(4px)";
+      const top = skyWarm ? "rgba(255,236,236,.95)" : "rgba(255,255,255,.96)", under = skyWarm ? "rgba(214,150,170,.85)" : "rgba(196,211,232,.9)";
+      const puffs = Array.from({ length: 7 }, () => [30 + skyRand() * 140, 50 + skyRand() * 22, 16 + skyRand() * 20]);
+      for (const [x, y, r] of puffs) {
+        const gr = g.createLinearGradient(0, y - r, 0, y + r);
+        gr.addColorStop(0, top); gr.addColorStop(1, under);
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      }
+      return { cv, x: skyRand() * SKY_W, y: 30 + i * 62 + skyRand() * 25, s: 0.6 + skyRand() * 0.6, v: 3 + skyRand() * 4 };
+    });
+    const stars = skyNight ? Array.from({ length: 90 }, () => ({ x: skyRand() * SKY_W, y: skyRand() * (HORIZON - 60), r: 0.5 + skyRand() ** 3 * 1.6, ph: skyRand() * TAU, sp: 0.8 + skyRand() * 2 })) : [];
+    function drawSky(t) {
+      const g = skyCanvas.getContext("2d");
+      g.drawImage(skyBase, 0, 0);
+      for (const st of stars) {
+        g.globalAlpha = calm ? 0.8 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph));
+        g.fillStyle = "#fff6e8"; g.beginPath(); g.arc(st.x, st.y, st.r, 0, TAU); g.fill();
+      }
+      g.globalAlpha = 1;
+      for (const c of clouds) {
+        const w = 200 * c.s;
+        g.drawImage(c.cv, ((c.x + t * c.v) % (SKY_W + w)) - w, c.y, w, 110 * c.s);
+      }
+      g.drawImage(city, 0, 0);
+      skyTex.needsUpdate = true;
+    }
+    drawSky(0);
+
     // night: a desk lamp and fairy lights
     const fairy = [];
     let lampLight = null;
@@ -970,6 +1168,7 @@
     canvas.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playRandom(clock.elapsedTime); } });
 
     const clock = new THREE.Clock();
+    let lastSky = 0;
     let nextBlink = 2, blinkT = -1, noteTimer = 0, nextIdle = 9, idleTurn = 0;
     let lastScreen = "", camK = 1;
     let lookW = 0, smileS = 0, sadS = 0, surpS = 0, swayW = 0, lastChar = 0, glanceUntil = 0, mouth = 0;
@@ -1042,6 +1241,7 @@
       const nod = swayW * 0.03 * (0.5 + 0.5 * Math.cos(beat * TAU));
       const screenKey = snip + "|" + Math.floor(typed) + "|" + status + "|" + (Math.floor(t * 2.4) % 2);
       if (screenKey !== lastScreen) { lastScreen = screenKey; drawBig(t); }
+      if (!calm && t - lastSky > 0.2) { lastSky = t; drawSky(t); }
       glow.intensity = 2.0 + (typing ? 0.25 * Math.sin(t * 9) : 0);
 
       // ---- the set turns a little with drags, and settles back ----
@@ -1051,6 +1251,7 @@
         if (t - lastTouch > 1.5) userRy *= 0.95;
       }
       set.rotation.y = userRy;
+      skyTex.offset.x = (1 - SKY_VIEW) / 2 * (1 - Math.max(-1, Math.min(1, userRy / 0.5)));   // the view outside slides as the desk turns
 
       // ---- her body: typing, sitting back, or chatting with you while you hover "Say hello" ----
       // when she stands up, the camera steps back a little so her head stays in view
